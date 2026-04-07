@@ -4,7 +4,7 @@ library(latex2exp)
 #install.packages("gridExtra")
 library(gridExtra)
 set.seed(1007795637)
-data=read_csv("Life _Expectancy_Data.csv")
+data=read_csv("../data/life_expectancy_data.csv")
 
 data = data[complete.cases(data), ]
 data$Status[data["Status"] == "Developing"] <- 1

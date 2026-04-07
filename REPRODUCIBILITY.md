@@ -14,7 +14,7 @@ source("requirements.R")
 Run:
 
 ```r
-rmarkdown::render("fp.Rmd")
+rmarkdown::render("analysis/life_expectancy_regression.Rmd")
 ```
 
 ## Outputs

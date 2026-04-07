@@ -1,7 +1,7 @@
 ﻿# Dataset Documentation
 
 ## Primary File
-- `Life _Expectancy_Data.csv`
+- `data/life_expectancy_data.csv`
 
 ## Shape
 - 2,938 rows
@@ -20,4 +20,4 @@
 
 ## Notes
 - Data includes mixed country-year observations.
-- Missingness is handled in `fp.Rmd`.
+- Missingness is handled in `analysis/life_expectancy_regression.Rmd`.

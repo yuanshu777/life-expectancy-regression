@@ -9,4 +9,4 @@ Multiple linear regression models were compared using statistical fit criteria a
 - Diagnostics (residual checks, influence diagnostics, VIF) were used to validate model assumptions.
 
 ## Deliverable
-- Final report: `finalproject (1).pdf`
+- Final report: `reports/life_expectancy_final_report.pdf`

@@ -7,7 +7,7 @@ This project models life expectancy using country-level demographic, economic, a
 Which factors are most strongly associated with life expectancy differences across countries?
 
 ## Dataset
-- File: `Life _Expectancy_Data.csv`
+- File: `data/life_expectancy_data.csv`
 - Size: 2,938 country-year records
 - Target variable: `Life_expectancy`
 - Key predictors: schooling, income composition, adult mortality, HIV/AIDS, BMI, alcohol, immunization indicators
@@ -25,14 +25,14 @@ Which factors are most strongly associated with life expectancy differences acro
 - Diagnostics were used to validate model assumptions and robustness.
 
 ## Repository Contents
-- `fp.Rmd`: full analysis workflow
-- `Life _Expectancy_Data.csv`: modeling dataset
-- `finalproject (1).pdf`: final report
+- `analysis/life_expectancy_regression.Rmd`: full analysis workflow
+- `data/life_expectancy_data.csv`: modeling dataset
+- `reports/life_expectancy_final_report.pdf`: final report
 
 ## How to Reproduce
 ```r
 # In R
-rmarkdown::render("fp.Rmd")
+rmarkdown::render("analysis/life_expectancy_regression.Rmd")
 ```
 
 Required packages include `tidyverse`, `gridExtra`, `kableExtra`, `MASS`, `car`, `broom`.
