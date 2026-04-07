@@ -1,0 +1,309 @@
+```{r,message=FALSE, echo=FALSE,warning=FALSE}
+library(tidyverse) 
+library(latex2exp)
+#install.packages("gridExtra")
+library(gridExtra)
+set.seed(1007795637)
+data=read_csv("Life _Expectancy_Data.csv")
+
+data = data[complete.cases(data), ]
+data$Status[data["Status"] == "Developing"] <- 1
+data$Status[data["Status"] != 1] <- 0
+data$Status = as.numeric(data$Status)
+attach(data)
+data1= na.omit(data)
+
+rows <- sample(1:1649, 824, replace=FALSE) 
+train<- data1[rows,]
+test=data1[-rows,]
+
+```
+
+
+```{r}
+summary(train[,c(4,3,7,10,11,15,21,17,22)])
+summary(test[,c(4,3,7,10,11,15,21,17,22)])
+```
+```{r}
+#m2=lm(Life_expectancy ~ Alcohol + BMI + Schooling + Status + Income_composition_of_resources + percentage_expenditure + Diphtheria + `HIV/AIDS` + `Adult Mortality`,data=train)
+attach(train)
+par(mfrow=c(3,3))
+hist(Life_expectancy, breaks=10, main="Life_expectancy",col="red")
+
+hist(BMI, breaks=10, main="BMI")
+hist(Schooling, breaks=10, main="Schooling")
+hist(Income_composition_of_resources, breaks=10, main="Income_composition_of_resources")
+hist(Diphtheria, breaks=10, main="Diphtheria")
+plot(train$Life_expectancy ~ Income_composition_of_resources, main="Income_composition_of_resources", xlab="Income_composition_of_resources", ylab="Life_expectancy")
+abline(lm(Life_expectancy~Income_composition_of_resources,data=train),col='green')
+plot(train$Life_expectancy ~ Schooling, main="Schooling", xlab="Schooling", ylab="Life_expectancy")
+abline(lm(Life_expectancy~Schooling,data=train),col='green')
+plot(train$Life_expectancy ~ `Adult Mortality`, main="Adult Mortality", xlab="Adult Mortality", ylab="Life_expectancy")
+abline(lm(Life_expectancy~`Adult Mortality`,data=train),col='green')
+boxplot(Status, main="Status")
+boxplot(Status)
+
+```
+```{r}
+library(kableExtra)
+m1=lm(Life_expectancy ~ Alcohol + Measles + BMI + GDP + Schooling + Status + Total_expenditure + Income_composition_of_resources + percentage_expenditure + Diphtheria + `HIV/AIDS` + `Adult Mortality` ,data=train)
+summary(m1)
+
+```
+
+
+```{r}
+#library(MASS))
+library(kableExtra)
+m2=lm(Life_expectancy ~ Alcohol + BMI + Schooling + Status + Income_composition_of_resources + `HIV/AIDS` + `Adult Mortality`,data=train)
+summary(m2)
+anova(m2)
+
+```
+
+```{r}
+m3=lm(Life_expectancy ~ Alcohol + BMI + Schooling + Status + Income_composition_of_resources ,data=train)
+summary(m3)
+anova(m3,m2)
+```
+
+```{r,message=FALSE, echo=FALSE}
+#model checking
+r <- resid(m2)
+# first check condition 1 and 2
+#condition 1
+plot(train$Life_expectancy ~ fitted(m2), main="Y versus Y-hat", xlab="Y-hat", ylab="Y")
+abline(a = 0, b = 1)
+lines(lowess(train$Life_expectancy ~ fitted(m2)), lty=2)
+#condition 2
+data2 = data.frame(train$Alcohol, train$BMI, train$Schooling, train$Status, train$Income_composition_of_resources)
+summary(data2)
+pairs( data2 )
+
+
+
+```
+```{r}
+plot(Life_expectancy ~ Alcohol + BMI + Schooling + Status + Income_composition_of_resources + `HIV/AIDS` + `Adult Mortality`)
+```
+
+
+```{r}
+# check conditions for checking model assumptions
+par(mfrow=c(2,2))
+plot(m2, 1)
+plot(m2, 2)
+plot(m2, 3)
+plot(m2, 4)
+
+
+#check residuals vs each predictor
+
+e_hat <- resid(m2)
+
+plot(m2, 1)
+par(mfrow=c(3,3))
+plot(train$Alcohol, e_hat, main="Residuals vs Alcohol", xlab="Alcohol", ylab="Residuals")
+plot(train$Schooling, e_hat, main="Residuals vs Schooling", xlab="Schooling", ylab="Residuals")
+plot(train$BMI, e_hat, main="Residuals vs BMI", xlab="BMI", ylab="Residuals")
+plot(train$Income_composition_of_resources, e_hat, main="Residuals vs Income_composition_of_resources", xlab="Income_composition_of_resources", ylab="Residuals")
+plot(train$`HIV/AIDS`, e_hat, main="Residuals vs HIV/AIDS", xlab="HIV/AIDS", ylab="Residuals")
+plot(train$`Adult Mortality`, e_hat, main="Residuals vs Adult Mortality", xlab="Adult Mortality", ylab="Residuals")
+
+# boxplot of residuals vs Developing
+boxplot(e_hat ~ train$Status, main="Residuals by Status", xlab="Status", ylab="Residuals",
+        names=c("Developed", "Developing"))
+qqnorm(e_hat)
+qqline(e_hat)
+plot(m2, 1)
+plot(m2, 4)
+
+```
+```{r,message=FALSE, echo=FALSE,warning=FALSE}
+#find outlier
+r <- rstandard(m2)
+out <- which(r > 4 | r < -4)
+out
+```
+
+```{r,message=FALSE, echo=FALSE,warning=FALSE}
+# determine whether there are leverage points
+n <- nrow(train)
+p <- length(coef(m2))-1
+p
+# leverage cutoff
+h_cut <- 2*(p+1)/n 
+which(hatvalues(m2) > h_cut)
+
+```
+
+
+```{r}
+#influential on all fitted values
+cutoff_di <- qf(0.5, p+1, n-p-1)
+which(cooks.distance(m2) > cutoff_di)
+```
+```{r}
+#influential on own fitted values
+cutoff_dffits <- 2*sqrt((p+1)/n) 
+which(abs(dffits(m2)) > fits_cut)
+```
+
+```{r}
+#influential on coefficients 
+beta_cut <- 2/sqrt(n) 
+for(i in 1:8){
+  print(paste0("Beta ", i-1))
+  print(which(abs(dfbetas(m2)[,i]) > beta_cut)) 
+  print(length(which(abs(dfbetas(m2)[,i]) > beta_cut)))}
+
+```
+
+```{r,message=FALSE, echo=FALSE,warning=FALSE}
+library(MASS)
+library(car) 
+vif(m2)
+```
+
+```{r,message=FALSE, echo=FALSE,warning=FALSE}
+#model checking
+library(kableExtra)
+m4=lm(Life_expectancy ~ Alcohol + BMI + Schooling + Status + Income_composition_of_resources + `HIV/AIDS` + `Adult Mortality` ,data=test)
+kbl(broom::tidy(m4)[,], caption = "Summary Table of Model 4", 
+      digits = 3, format = "markdown", align = "ccccc", padding= 3) 
+r <- resid(m4)
+# first check condition 1 and 2
+#condition 1
+plot(test$Life_expectancy ~ fitted(m4), main="Y versus Y-hat", xlab="Y-hat", ylab="Y")
+abline(a = 0, b = 1)
+lines(lowess(test$Life_expectancy ~ fitted(m4)), lty=2)
+#condition 2
+data2 = data.frame(train$Life_expectancy, train$Alcohol, train$BMI, train$Schooling, train$Status, train$Income_composition_of_resources, train$Diphtheria)
+pairs( data2 )
+
+summary(m4)
+anova(m4)
+```
+
+```{r}
+# check conditions for checking model assumptions
+par(mfrow=c(2,2))
+plot(m4, 1)
+plot(m4, 2)
+plot(m4, 3)
+plot(m4, 4)
+
+
+#check residuals vs each predictor
+
+e_hat <- resid(m4)
+par(mfrow=c(3,4))
+plot(m4, 1)
+plot(test$Alcohol, e_hat, main="Residuals vs Alcohol", xlab="Alcohol", ylab="Residuals")
+plot(test$Schooling, e_hat, main="Residuals vs Schooling", xlab="Schooling", ylab="Residuals")
+plot(test$percentage_expenditure , e_hat, main="Residuals vs percentage_expenditure ", xlab="percentage_expenditure ", ylab="Residuals")
+plot(test$BMI, e_hat, main="Residuals vs BMI", xlab="BMI", ylab="Residuals")
+plot(test$Income_composition_of_resources, e_hat, main="Residuals vs Income_composition_of_resources", xlab="Income_composition_of_resources", ylab="Residuals")
+plot(test$`HIV/AIDS`, e_hat, main="Residuals vs HIV/AIDS", xlab="HIV/AIDS", ylab="Residuals")
+plot(test$`Adult Mortality`, e_hat, main="Residuals vs Adult Mortality", xlab="Adult Mortality", ylab="Residuals")
+
+# boxplot of residuals vs Developing
+boxplot(e_hat ~ test$Status, main="Residuals by Status", xlab="Status", ylab="Residuals",
+        names=c("Developed", "Developing"))
+qqnorm(e_hat)
+qqline(e_hat)
+plot(m4, 4)
+```
+```{r,message=FALSE, echo=FALSE,warning=FALSE}
+#find outlier
+r <- rstandard(m4)
+out <- which(r > 4 | r < -4)
+out
+```
+
+```{r,message=FALSE, echo=FALSE,warning=FALSE}
+# determine whether there are leverage points
+n <- nrow(train)
+p <- length(coef(m4))-1
+# leverage cutoff
+h_cut <- 2*(p+1)/n 
+which(hatvalues(m4) > h_cut)
+
+```
+
+```{r}
+which(rstandard(m4) > 4 | rstandard(m4) < -4)
+```
+```{r}
+D_cut <- qf(0.5, p+1, n-p-1)
+which(cooks.distance(m4) > D_cut)
+```
+```{r}
+fits_cut <- 2*sqrt((p+1)/n) 
+which(abs(dffits(m4)) > fits_cut)
+```
+
+```{r}
+beta_cut <- 2/sqrt(n) 
+for(i in 1:7){
+  print(paste0("Beta ", i-1))
+  print(which(abs(dfbetas(m4)[,i]) > beta_cut)) }
+```
+
+```{r,message=FALSE, echo=FALSE,warning=FALSE}
+library(MASS)
+library(car) 
+vif(m4)
+```
+
+
+```{r}
+
+
+
+SSres <- sum(m1$residuals^2)
+Rsq <- summary(m1)$r.squared
+Rsq_adj <- summary(m1)$adj.r.squared
+p <- length(m1$coefficients) - 1
+AIC <- AIC(m1)
+#AIC <- n*log(SSres/n) + 2*p     # you could also use AIC()
+AICc <- AIC + (2*(p+2)*(p+3)/(n-p-1))
+BIC <- BIC(m1)
+#BIC <- n*log(SSres/n) + (p+2)*log(n)    # could also use BIC()
+res <- c(SSres, Rsq, Rsq_adj, AIC, AICc, BIC)
+names(res) <- c("SSres", "Rsq", "Rsq_adj", "AIC", "AIC_c", "BIC")
+res
+
+
+SSres <- sum(m2$residuals^2)
+Rsq <- summary(m2)$r.squared
+Rsq_adj <- summary(m2)$adj.r.squared
+p <- length(m2$coefficients) - 1
+AIC <- AIC(m2)
+#AIC <- n*log(SSres/n) + 2*p     # you could also use AIC()
+AICc <- AIC + (2*(p+2)*(p+3)/(n-p-1))
+BIC <- BIC(m2)
+#BIC <- n*log(SSres/n) + (p+2)*log(n)    # could also use BIC()
+res <- c(SSres, Rsq, Rsq_adj, AIC, AICc, BIC)
+names(res) <- c("SSres", "Rsq", "Rsq_adj", "AIC", "AIC_c", "BIC")
+res
+
+
+SSres <- sum(m3$residuals^2)
+Rsq <- summary(m3)$r.squared
+Rsq_adj <- summary(m3)$adj.r.squared
+p <- length(m3$coefficients) - 1
+AIC <- AIC(m3)
+#AIC <- n*log(SSres/n) + 2*p     # you could also use AIC()
+AICc <- AIC + (2*(p+2)*(p+3)/(n-p-1))
+BIC <- BIC(m3)
+#BIC <- n*log(SSres/n) + (p+2)*log(n)    # could also use BIC()
+res <- c(SSres, Rsq, Rsq_adj, AIC, AICc, BIC)
+names(res) <- c("SSres", "Rsq", "Rsq_adj", "AIC", "AIC_c", "BIC")
+res
+
+AIC(m1,m2,m3)
+BIC(m1,m2,m3)
+
+```
+
